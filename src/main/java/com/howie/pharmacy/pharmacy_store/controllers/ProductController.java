@@ -53,6 +53,14 @@ public class ProductController {
                 .orElse(new ResponseEntity<>(HttpStatus.BAD_REQUEST));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<ProductResponseDto> updateProduct(@PathVariable Integer id,
+            @RequestBody ProductCreateDto productCreateDto) {
+        return productService.update(id, productCreateDto)
+                .map(product -> new ResponseEntity<>(product, HttpStatus.OK))
+                .orElse(new ResponseEntity<>(HttpStatus.BAD_REQUEST));
+    }
+
     @PostMapping("/getAllProducts")
     public ResponseEntity<Page<ProductResponseDto>> getAllProducts(@RequestBody ProductSearchRequest request) {
         return new ResponseEntity<>(productService.getAllProducts(request), HttpStatus.OK);
