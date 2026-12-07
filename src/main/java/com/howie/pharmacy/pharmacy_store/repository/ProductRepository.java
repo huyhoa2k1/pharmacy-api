@@ -18,6 +18,8 @@ import com.howie.pharmacy.pharmacy_store.entity.Product;
 public interface ProductRepository extends JpaRepository<Product, Integer>, JpaSpecificationExecutor<Product> {
      boolean existsByName(String name);
 
+     boolean existsByNameAndIdNot(String name, Integer id);
+
      Product findByName(String name);
 
      @EntityGraph(attributePaths = { "brand", "brand.category" })

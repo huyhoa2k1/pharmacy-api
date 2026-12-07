@@ -114,14 +114,17 @@ public class ProductServiceImpl implements ProductService {
         Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found"));
 
-        if (productRepository.existsByName(productCreateDto.getName())) {
+        if (productRepository.existsByNameAndIdNot(productCreateDto.getName(), id)) {
             throw new IllegalArgumentException("Product with this name already exists");
         }
 
         Brand brand = brandRepository.findById(productCreateDto.getBrandId())
                 .orElseThrow(() -> new IllegalArgumentException("Brand not found"));
 
+        BigDecimal originalPrice = existingProduct.getPrice();
         productMapper.updateEntityFromDto(productCreateDto, existingProduct);
+        // Price is immutable on edit to keep existing orders consistent.
+        existingProduct.setPrice(originalPrice);
         existingProduct.setBrand(brand);
         existingProduct.setUpdatedAt(java.time.LocalDateTime.now());
 
