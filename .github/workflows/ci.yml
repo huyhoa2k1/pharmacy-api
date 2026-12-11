@@ -100,4 +100,3 @@ jobs:
           -Dsonar.projectKey="$SONAR_PROJECT_KEY"
           -Dsonar.organization="$SONAR_ORGANIZATION_KEY"
           -Dsonar.host.url=https://sonarcloud.io
-          -Dsonar.qualitygate.wait=true

@@ -38,6 +38,12 @@ public class AssetController {
         return cloudinaryService.uploadImageAssets(files, "banner", publicIds);
     }
 
+    @PostMapping("/upload-site-image")
+    public UploadAssetResponseDto uploadSiteImage(@RequestParam("file") MultipartFile file)
+            throws IOException {
+        return cloudinaryService.uploadImageAsset(file, "site", null);
+    }
+
     @PostMapping("/upload-category-image")
     public UploadAssetResponseDto uploadCategoryImage(@RequestParam("file") MultipartFile file)
             throws IOException {
