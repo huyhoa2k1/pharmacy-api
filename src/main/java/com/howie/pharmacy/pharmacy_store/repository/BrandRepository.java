@@ -23,6 +23,8 @@ public interface BrandRepository extends JpaRepository<Brand, Integer>, JpaSpeci
 
     List<Brand> findByCategoryId(Integer categoryId);
 
+    boolean existsByCategoryId(Integer categoryId);
+
     @Query("SELECT b FROM Brand b JOIN FETCH b.category WHERE b.category.id = :categoryId")
     List<Brand> findByCategoryIdWithCategory(@Param("categoryId") Integer categoryId);
 }

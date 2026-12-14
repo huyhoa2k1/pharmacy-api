@@ -22,5 +22,7 @@ public class CategoryDto {
     private String imageUrl;
     private LocalDate createdAt;
     private LocalDate updatedAt;
+    private Integer parentId;
+    private String parentName;
     private List<BrandResponseDto> brands;
 }

@@ -1,5 +1,7 @@
 package com.howie.pharmacy.pharmacy_store.controllers;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -7,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.howie.pharmacy.pharmacy_store.dto.category.CategoryDto;
 import com.howie.pharmacy.pharmacy_store.dto.category.CategoryResponseDto;
+import com.howie.pharmacy.pharmacy_store.dto.category.CategoryTreeDto;
 import com.howie.pharmacy.pharmacy_store.dto.category.CategoryCreateDto;
 import com.howie.pharmacy.pharmacy_store.dto.common.ListRequest;
 import com.howie.pharmacy.pharmacy_store.services.CategoryService;
@@ -35,6 +38,12 @@ public class CategoryController {
     @Operation(summary = "Get all categories")
     public ResponseEntity<Page<CategoryResponseDto>> getAllCategories(@RequestBody ListRequest request) {
         return new ResponseEntity<>(categoryService.getAllCategories(request), HttpStatus.OK);
+    }
+
+    @GetMapping("/tree")
+    @Operation(summary = "Get root categories with their children")
+    public ResponseEntity<List<CategoryTreeDto>> getCategoryTree() {
+        return new ResponseEntity<>(categoryService.getTree(), HttpStatus.OK);
     }
 
     @GetMapping("/{id}")

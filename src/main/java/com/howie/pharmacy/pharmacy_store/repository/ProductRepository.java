@@ -32,7 +32,7 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
      @Query("SELECT p.id FROM Product p WHERE p.brand.id = :brandId")
      List<Integer> findIdsByBrandId(@Param("brandId") Integer brandId);
 
-     @Query("SELECT p.id FROM Product p WHERE p.brand.category.id = :categoryId")
+     @Query("SELECT p.id FROM Product p WHERE p.brand.category.id = :categoryId OR p.brand.category.parent.id = :categoryId")
      List<Integer> findIdsByCategoryId(@Param("categoryId") Integer categoryId);
 
      @Query(value = """
