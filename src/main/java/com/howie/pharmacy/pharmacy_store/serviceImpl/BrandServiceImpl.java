@@ -58,7 +58,11 @@ public class BrandServiceImpl implements BrandService {
         Specification<Brand> extra = null;
         if (request.getCategoryId() != null) {
             Integer categoryId = request.getCategoryId();
-            extra = (root, q, cb) -> cb.equal(root.get("category").get("id"), categoryId);
+            extra = (root, q, cb) -> {
+                var category = root.join("category");
+                var parent = category.join("parent", jakarta.persistence.criteria.JoinType.LEFT);
+                return cb.or(cb.equal(category.get("id"), categoryId), cb.equal(parent.get("id"), categoryId));
+            };
         }
         return SpecificationBuilder.page(brandRepository, request.getPager(), BRAND_FIELDS,
                 Sort.by(Sort.Direction.ASC, "id"), extra).map(brandMapper::toResponseDto);
@@ -72,6 +76,7 @@ public class BrandServiceImpl implements BrandService {
 
         Category category = categoryRepository.findById(brandCreateDtoo.getCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("Category not found"));
+        ensureLeafCategory(category);
 
         Brand brand = brandMapper.toEntity(brandCreateDtoo);
         brand.setCategory(category);
@@ -94,6 +99,7 @@ public class BrandServiceImpl implements BrandService {
 
         Category category = categoryRepository.findById(brandCreateDto.getCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("Category not found"));
+        ensureLeafCategory(category);
 
         brandMapper.updateEntityFromDto(brandCreateDto, existingBrand);
         existingBrand.setCategory(category);
@@ -118,6 +124,13 @@ public class BrandServiceImpl implements BrandService {
     public Optional<BrandDto> findById(Integer id) {
         return brandRepository.findById(id)
                 .map(brandMapper::toDto);
+    }
+
+    private void ensureLeafCategory(Category category) {
+        if (categoryRepository.existsByParentId(category.getId())) {
+            throw new com.howie.pharmacy.pharmacy_store.exception.AppExceptions.BadRequestException(
+                    "Brands can only belong to a child category");
+        }
     }
 
 }

@@ -19,4 +19,6 @@ public class CategoryResponseDto {
     private String imageUrl;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Integer parentId;
+    private String parentName;
 }

@@ -72,7 +72,11 @@ public class ProductServiceImpl implements ProductService {
         Specification<Product> spec = SpecificationBuilder.<Product>build(pager, PRODUCT_FIELDS);
         if (request.getCategoryId() != null) {
             Integer categoryId = request.getCategoryId();
-            spec = spec.and((root, q, cb) -> cb.equal(root.get("brand").get("category").get("id"), categoryId));
+            spec = spec.and((root, q, cb) -> {
+                var category = root.join("brand").join("category");
+                var parent = category.join("parent", jakarta.persistence.criteria.JoinType.LEFT);
+                return cb.or(cb.equal(category.get("id"), categoryId), cb.equal(parent.get("id"), categoryId));
+            });
         }
         if (request.getOnSale() != null) {
             Boolean onSale = request.getOnSale();
