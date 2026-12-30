@@ -38,7 +38,16 @@ public class OrderController {
     public ResponseEntity<OrderDto> updateOrderStatus(@RequestBody Map<String, String> statusUpdate) {
         Integer id = Integer.valueOf(statusUpdate.get("orderId"));
         String status = statusUpdate.get("status");
-        OrderDto updatedOrder = orderService.updateOrderStatus(id, Order.Status.valueOf(status.toUpperCase()));
+        Order.Status newStatus = Order.Status.valueOf(status.toUpperCase());
+        OrderService.CancelInfo cancelInfo = null;
+        if (newStatus == Order.Status.CANCEL) {
+            // SYSTEM chỉ dành cho tác vụ nội bộ, không nhận từ API
+            Order.CancelledBy by = "CUSTOMER".equalsIgnoreCase(statusUpdate.get("cancelledBy"))
+                    ? Order.CancelledBy.CUSTOMER
+                    : Order.CancelledBy.ADMIN;
+            cancelInfo = new OrderService.CancelInfo(statusUpdate.get("reason"), statusUpdate.get("note"), by);
+        }
+        OrderDto updatedOrder = orderService.updateOrderStatus(id, newStatus, cancelInfo);
         return new ResponseEntity<>(updatedOrder, HttpStatus.OK);
     }
 }

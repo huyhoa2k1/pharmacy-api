@@ -25,5 +25,8 @@ public interface OrderService {
 
     void deleteOrder(Integer id);
 
-    OrderDto updateOrderStatus(Integer id, Order.Status newStatus);
+    record CancelInfo(String reason, String note, Order.CancelledBy cancelledBy) {
+    }
+
+    OrderDto updateOrderStatus(Integer id, Order.Status newStatus, CancelInfo cancelInfo);
 }

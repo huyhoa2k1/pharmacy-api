@@ -27,6 +27,10 @@ public class OrderDto {
     private BigDecimal shippingFee;
     private BigDecimal distanceKm;
     private String storeName;
+    private String cancelReason;
+    private String cancelNote;
+    private Order.CancelledBy cancelledBy;
+    private LocalDateTime cancelledAt;
 
     // private UserDto user; // User đầy đủ thông tin
     private ShippingAddressDto shippingAddress; // ShippingAddress đầy đủ thông tin
