@@ -26,6 +26,10 @@ public class OrderResponseDto {
     private BigDecimal shippingFee;
     private BigDecimal distanceKm;
     private String storeName;
+    private String cancelReason;
+    private String cancelNote;
+    private Order.CancelledBy cancelledBy;
+    private LocalDateTime cancelledAt;
 
     private Integer userId;
     // private String userName;

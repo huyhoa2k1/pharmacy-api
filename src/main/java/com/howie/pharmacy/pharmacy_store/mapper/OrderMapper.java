@@ -41,6 +41,11 @@ public interface OrderMapper {
     @Mapping(target = "store", ignore = true)
     @Mapping(target = "shippingFee", ignore = true)
     @Mapping(target = "distanceKm", ignore = true)
+    @Mapping(target = "cancelReason", ignore = true)
+    @Mapping(target = "cancelNote", ignore = true)
+    @Mapping(target = "cancelledBy", ignore = true)
+    @Mapping(target = "cancelledAt", ignore = true)
+    @Mapping(target = "statusChangedAt", ignore = true)
     Order toEntity(OrderCreateDto orderCreateDto);
 
     @Mapping(target = "id", ignore = true)
@@ -56,5 +61,10 @@ public interface OrderMapper {
     @Mapping(target = "store", ignore = true)
     @Mapping(target = "shippingFee", ignore = true)
     @Mapping(target = "distanceKm", ignore = true)
+    @Mapping(target = "cancelReason", ignore = true)
+    @Mapping(target = "cancelNote", ignore = true)
+    @Mapping(target = "cancelledBy", ignore = true)
+    @Mapping(target = "cancelledAt", ignore = true)
+    @Mapping(target = "statusChangedAt", ignore = true)
     void updateEntityFromDto(OrderCreateDto orderCreateDto, @MappingTarget Order order);
 }

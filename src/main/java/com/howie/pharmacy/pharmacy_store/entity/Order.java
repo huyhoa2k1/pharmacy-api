@@ -29,7 +29,11 @@ public class Order {
     }
 
     public enum Status {
-        CONFIRM, DELIVERY, COMPLETE, CANCEL
+        PENDING_CONFIRM, CONFIRMED, PACKING, DELIVERY, DELIVERED, COMPLETE, CANCEL
+    }
+
+    public enum CancelledBy {
+        CUSTOMER, ADMIN, SYSTEM
     }
 
     @Id
@@ -48,7 +52,25 @@ public class Order {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private Status status = Status.CONFIRM;
+    private Status status = Status.PENDING_CONFIRM;
+
+    @Column(name = "cancel_reason", length = 50)
+    private String cancelReason;
+
+    @Column(name = "cancel_note", length = 500)
+    private String cancelNote;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancelled_by", length = 20)
+    private CancelledBy cancelledBy;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    // Mốc đổi trạng thái gần nhất, dùng để tính thời hạn tự hủy (updatedAt đổi theo
+    // cả thanh toán)
+    @Column(name = "status_changed_at")
+    private LocalDateTime statusChangedAt = LocalDateTime.now();
 
     @Column()
     private String slugStatus;

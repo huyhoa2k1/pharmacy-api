@@ -1,6 +1,7 @@
 package com.howie.pharmacy.pharmacy_store.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,4 +35,8 @@ public interface OrderRepository extends JpaRepository<Order, Integer>, JpaSpeci
             + "AND o.isPaid = false AND o.status <> com.howie.pharmacy.pharmacy_store.entity.Order.Status.CANCEL "
             + "AND o.updatedAt < :cutoff")
     List<Integer> findStaleUnpaidOnlineOrderIds(@Param("cutoff") LocalDateTime cutoff);
+
+    @Query("SELECT o.id FROM Order o WHERE o.status IN :statuses AND o.statusChangedAt < :cutoff")
+    List<Integer> findIdsByStatusInAndStatusChangedAtBefore(@Param("statuses") Collection<Order.Status> statuses,
+            @Param("cutoff") LocalDateTime cutoff);
 }

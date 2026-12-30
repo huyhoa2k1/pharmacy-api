@@ -53,7 +53,10 @@ public class PaymentService {
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
-    /** Tạo link thanh toán PayOS cho một đơn hàng online; số tiền lấy từ đơn hàng, không tin client. */
+    /**
+     * Tạo link thanh toán PayOS cho một đơn hàng online; số tiền lấy từ đơn hàng,
+     * không tin client.
+     */
     @Transactional
     public PaymentLinkDto createPaymentLink(Integer orderId) {
         Order order = orderRepository.findByIdForUpdate(orderId)
@@ -97,7 +100,9 @@ public class PaymentService {
         return new PaymentLinkDto(response.getCheckoutUrl(), newCode);
     }
 
-    /** Xử lý webhook PayOS: xác thực chữ ký, đánh dấu đã thanh toán (idempotent). */
+    /**
+     * Xử lý webhook PayOS: xác thực chữ ký, đánh dấu đã thanh toán (idempotent).
+     */
     @Transactional
     public void handleWebhook(Webhook webhook) {
         WebhookData data;
@@ -126,7 +131,10 @@ public class PaymentService {
         markPaid(order);
     }
 
-    /** Truy vấn trạng thái thanh toán; nếu chưa có kết quả thì đối chiếu trực tiếp với PayOS. */
+    /**
+     * Truy vấn trạng thái thanh toán; nếu chưa có kết quả thì đối chiếu trực tiếp
+     * với PayOS.
+     */
     @Transactional
     public PaymentStatusDto getPaymentStatus(Long payosOrderCode) {
         Order order = orderRepository.findByPayosOrderCodeForUpdate(payosOrderCode)
@@ -201,7 +209,8 @@ public class PaymentService {
         if (Boolean.TRUE.equals(order.getIsPaid()) || order.getStatus() == Order.Status.CANCEL) {
             return;
         }
-        orderService.updateOrderStatus(order.getId(), Order.Status.CANCEL);
+        orderService.updateOrderStatus(order.getId(), Order.Status.CANCEL,
+                new OrderService.CancelInfo("PAYMENT_EXPIRED", null, Order.CancelledBy.SYSTEM));
     }
 
     private boolean isPending(Order order) {

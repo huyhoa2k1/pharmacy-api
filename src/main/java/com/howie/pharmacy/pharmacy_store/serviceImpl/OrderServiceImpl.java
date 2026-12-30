@@ -1,9 +1,15 @@
 package com.howie.pharmacy.pharmacy_store.serviceImpl;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
@@ -47,6 +53,17 @@ import jakarta.transaction.Transactional;
 
 @Service
 public class OrderServiceImpl implements OrderService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(OrderServiceImpl.class);
+    private static final String REASON_OTHER = "OTHER";
+    private static final Set<String> CANCEL_REASONS = Set.of(
+            // khách
+            "CHANGED_MIND", "ORDERED_BY_MISTAKE", "FOUND_BETTER_PRICE", "WRONG_ADDRESS",
+            // cửa hàng
+            "OUT_OF_STOCK", "CUSTOMER_UNREACHABLE", "INVALID_PRESCRIPTION",
+            // hệ thống
+            "PAYMENT_EXPIRED", "STORE_NOT_CONFIRMED", "NOT_FULFILLED_IN_TIME",
+            REASON_OTHER);
 
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
@@ -253,18 +270,66 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    private static final Map<Status, Set<Status>> TRANSITIONS = Map.of(
+            Status.PENDING_CONFIRM, EnumSet.of(Status.CONFIRMED, Status.CANCEL),
+            Status.CONFIRMED, EnumSet.of(Status.PACKING, Status.CANCEL),
+            Status.PACKING, EnumSet.of(Status.DELIVERY, Status.CANCEL),
+            Status.DELIVERY, EnumSet.of(Status.DELIVERED),
+            Status.DELIVERED, EnumSet.of(Status.COMPLETE),
+            Status.COMPLETE, EnumSet.noneOf(Status.class),
+            Status.CANCEL, EnumSet.noneOf(Status.class));
+
+    // Khách chỉ được hủy khi cửa hàng chưa bắt đầu soạn hàng
+    private static final Set<Status> CUSTOMER_CANCELLABLE = EnumSet.of(Status.PENDING_CONFIRM, Status.CONFIRMED);
+
     @Override
     @Transactional
-    public OrderDto updateOrderStatus(Integer id, Status newStatus) {
-        Order order = orderRepository.findById(id)
+    public OrderDto updateOrderStatus(Integer id, Status newStatus, CancelInfo cancelInfo) {
+        Order order = orderRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Order not found"));
-        if (order.getStatus() != Order.Status.CANCEL && newStatus == Order.Status.CANCEL) {
+        Status current = order.getStatus();
+        if (!TRANSITIONS.get(current).contains(newStatus)) {
+            throw new BadRequestException("Cannot change order status from " + current + " to " + newStatus);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (newStatus == Status.CANCEL) {
+            if (cancelInfo == null || cancelInfo.reason() == null || !CANCEL_REASONS.contains(cancelInfo.reason())) {
+                throw new BadRequestException("A valid cancel reason is required");
+            }
+            if (cancelInfo.cancelledBy() == Order.CancelledBy.CUSTOMER) {
+                assertOwnedByCaller(order);
+                if (!CUSTOMER_CANCELLABLE.contains(current)) {
+                    throw new BadRequestException("Order can no longer be cancelled by the customer");
+                }
+            }
+            if (cancelInfo.reason().equals(REASON_OTHER)
+                    && (cancelInfo.note() == null || cancelInfo.note().isBlank())) {
+                throw new BadRequestException("A note is required when the cancel reason is OTHER");
+            }
             restockProducts(order);
+            if (Boolean.TRUE.equals(order.getIsPaid())) {
+                LOGGER.warn("Order {} was cancelled after payment; manual refund required", order.getId());
+            }
+            order.setCancelReason(cancelInfo.reason());
+            String note = cancelInfo.note() == null ? null : cancelInfo.note().trim();
+            order.setCancelNote(note != null && note.length() > 500 ? note.substring(0, 500) : note);
+            order.setCancelledBy(cancelInfo.cancelledBy());
+            order.setCancelledAt(now);
         }
         order.setStatus(newStatus);
+        order.setStatusChangedAt(now);
         order.setSlugStatus(newStatus.name().toLowerCase());
         Order savedOrder = orderRepository.save(order);
         return orderMapper.toDto(savedOrder);
+    }
+
+    private void assertOwnedByCaller(Order order) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        String phone = auth == null ? null : auth.getName();
+        if (phone == null || order.getUser() == null || !phone.equals(order.getUser().getPhone())) {
+            throw new BadRequestException("You can only cancel your own orders");
+        }
     }
 
 }
